@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hydraulic Trainer 3D - แผงสาธิตไฮดรอลิกส์ 3 มิติ</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;font-family:"Segoe UI","Leelawadee UI","Noto Sans Thai",Tahoma,sans-serif;color:#e2e8f0;background:#0f172a}
+#view{position:fixed;left:0;top:0;right:400px;bottom:0;background:radial-gradient(circle at 50% 30%,#ffffff 0%,#e2e8f0 45%,#94a3b8 100%)}
+#view canvas{display:block;touch-action:none;cursor:grab}
+#side{position:fixed;right:0;top:0;bottom:0;width:400px;overflow-y:auto;padding:14px;background:rgba(15,23,42,.97);border-left:1px solid #334155}
+h1{font-size:18px;margin:0 0 3px;background:linear-gradient(90deg,#38bdf8,#a78bfa,#f472b6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:#94a3b8}
+.sec{margin:14px 0 6px;font-size:12px;font-weight:700;color:#7dd3fc;letter-spacing:.04em}
+button{font:inherit;font-size:12.5px;color:#e2e8f0;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:7px 9px;cursor:pointer;text-align:left}
+button:hover{border-color:#38bdf8}
+button.on{background:linear-gradient(135deg,#0ea5e9,#8b5cf6);border-color:transparent;color:#fff;font-weight:700}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{background:rgba(30,41,59,.75);border:1px solid #334155;border-radius:10px;padding:10px;font-size:13px;line-height:1.6}
+.card b.t{color:#f0abfc;font-size:14.5px}
+.vb{display:flex;gap:6px;margin-top:6px}.vb button{flex:1;text-align:center}
+.vb button.on{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+#pump{width:100%;margin-top:8px;text-align:center;font-weight:700}#pump.on{background:linear-gradient(135deg,#16a34a,#0d9488)}
+#views{display:flex;gap:6px;margin-top:8px}#views button{flex:1;text-align:center;font-size:12px}
+label{display:block;font-size:12.5px;margin-top:8px}label b{color:#fde68a;float:right}
+input[type=range]{width:100%;accent-color:#38bdf8}
+.rd{background:#0b1324;border:1px solid #334155;border-radius:8px;padding:6px}
+.rd span{display:block;font-size:10.5px;color:#94a3b8}.rd b{font-size:14px}.rd small{color:#94a3b8}
+#ansB{width:100%;margin-top:8px;text-align:center;font-weight:700;background:linear-gradient(135deg,#7c3aed,#db2777);border:none}
+#ans{margin-top:8px;padding:8px;border:1px dashed #a78bfa;border-radius:8px;background:#0b1324;line-height:1.75}
+.lg{font-size:12px}.lg i{display:inline-block;width:22px;height:7px;border-radius:4px;margin-right:6px;vertical-align:middle}
+.wait{color:#94a3b8;font-size:12px;text-align:center;padding:10px}
+#status{position:fixed;left:12px;bottom:12px;max-width:calc(100% - 430px);padding:9px 14px;border-radius:10px;background:rgba(15,23,42,.92);border-left:4px solid #38bdf8;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#hint{position:fixed;left:12px;top:12px;max-width:calc(100% - 430px);padding:6px 10px;border-radius:8px;background:rgba(15,23,42,.88);font-size:11.5px;color:#cbd5e1;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#tip{position:fixed;display:none;pointer-events:none;padding:6px 9px;border-radius:8px;background:rgba(2,6,23,.95);border:1px solid #334155;font-size:12px;max-width:260px;z-index:9}
+@media(max-width:850px){#view{right:0;bottom:45%}#side{top:55%;width:100%}#status{bottom:46%;max-width:95%;font-size:12px}#hint{display:none}}
+</style>
+</head>
+<body>
+<div id="view"></div><div id="hint"></div><div id="status">Loading...</div><div id="tip"></div>
+<div id="side">
+<div style="display:flex;justify-content:space-between;gap:8px"><div><h1 id="title"></h1><div class="sub" id="subt"></div></div><div style="white-space:nowrap"><button id="bTH">ไทย</button> <button id="bEN">EN</button></div></div>
+<div class="sec" id="sSel"></div><div class="g2" id="cBtns"></div>
+<div class="card" style="margin-top:8px"><b class="t" id="cName"></b><div id="cDesc"></div></div>
+<div class="sec" id="sCtl"></div>
+<div class="card"><div id="vName"></div><div class="vb" id="vBtns"></div><button id="pump"></button><div id="sliders"></div><div id="views"></div></div>
+<div class="sec" id="sRead"></div><div class="g3" id="reads"></div>
+<div class="sec" id="sProb"></div><div class="card"><div id="q"></div><button id="ansB"></button><div id="ans" hidden></div></div>
+<div class="sec" id="sLeg"></div><div class="g2 lg" id="leg"></div>
+<div class="sub" id="note" style="margin-top:10px;line-height:1.5"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>')</script>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+if(!window.THREE){$('status').innerHTML='โหลดไลบรารี Three.js ไม่ได้ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดใหม่<br>Cannot load Three.js - please check your internet connection.';return;}
+try{main();}catch(e){console.error(e);$('status').innerHTML='Error: '+e.message;}
+
+function main(){
+const PI=Math.PI,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const A_SA=4.91,A1=8.04,A2=4.90,VG=8,QFC=8,FSPR=150,VSPR=80,STROKE=200,GMAX=160,TS=3;
+const vmm=(q,A)=>q*1000/60/A*10,qL=(v,A)=>Math.abs(v)*A*0.006,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),f=(x,d)=>Number(x).toFixed(d==null?1:d);
+const S={c:-1,lang:'th',pump:true,pos:0,Q:4,relief:50,load:0.5,thr:50,prv:25,seq:30,tq:2,xSA:0,xDA:0,ang:0,ans:false};
+const SL={Q:[1,8,0.5,'L/min'],relief:[20,80,1,'bar'],load:[0,5,0.1,'kN'],thr:[0,100,5,'%'],prv:[5,60,1,'bar'],seq:[10,70,1,'bar'],tq:[0,8,0.5,'N·m']};
+const COL={p:0xef4444,t:0x3b82f6,r:0xf59e0b,i:0x94a3b8};
+
+/* ===== TEXT TH / EN ===== */
+const TX={
+th:{title:'แผงสาธิตการทดลองไฮดรอลิกส์ 3 มิติ',sub:'ชุดฝึกไฮดรอลิกส์พื้นฐาน · สัญลักษณ์ ISO 1219 · 8 วงจร',sel:'เลือกวงจรทดลอง',ctl:'การควบคุม',read:'ค่าที่วัดได้',prob:'ตัวอย่างโจทย์ (ตัวเลขเปลี่ยนตามแถบปรับ)',leg:'ความหมายสีสายท่อ',
+pOn:'● ปั๊มทำงาน — คลิกเพื่อปิด',pOff:'○ ปั๊มหยุด — คลิกเพื่อเปิด',show:'ดูเฉลย',hide:'ซ่อนเฉลย',set:'ค่าตั้ง',open:'ช่องเปิด',
+hint0:'👉 เลือกวงจรทดลองทางขวา (หรือกดคีย์ 1–8) เพื่อแสดงอุปกรณ์ · ลากซ้าย = หมุน · ล้อเมาส์ = ซูม',
+hint:'ลากซ้าย = หมุน · ลากขวา/Shift = เลื่อน · ล้อเมาส์ = ซูม · คลิกวาล์วเพื่อโยก · คลิกชุดต้นกำลัง = เปิด/ปิดปั๊ม · คีย์ 1–8, Space, P',
+noSel:'ยังไม่ได้เลือกวงจร',noSelD:'กรุณาเลือกวงจรทดลองจากปุ่มด้านบน แผงจะแสดงเฉพาะอุปกรณ์ที่ใช้ในวงจรนั้น',selFirst:'เลือกวงจรก่อนจึงจะควบคุมได้',wait:'— รอเลือกวงจรทดลอง —',
+views:['มุมหน้า','มุมเฉียง','ชุดต้นกำลัง'],lg:['ความดันสูง (สายจ่าย)','ไหลกลับถัง','ความดันลด / แรงดันย้อน','ไม่มีแรงดัน','จุดสีขาววิ่งตามทิศทางการไหลของน้ำมัน'],
+note:'สมมติฐาน: กระบอกสูบสองทาง Ø32/Ø20 mm (A1 = 8.04 cm², A2 = 4.90 cm²), กระบอกสูบทางเดียว Ø25 mm (4.91 cm²) สปริง 150 N, ระยะชัก 200 mm, มอเตอร์ 8 cm³/rev, วาล์วควบคุมการไหลเปิดสุด 8 L/min, ไม่คิดการรั่วไหลและแรงเสียดทาน · 1 bar = 10 N/cm² · ภาพลูกสูบเคลื่อนที่เร็วกว่าจริง 3 เท่า ภาพมอเตอร์หมุนช้ากว่าจริง',
+clickV:'คลิกเพื่อเปลี่ยนตำแหน่งวาล์ว',clickP:'คลิกเพื่อเปิด/ปิดปั๊ม',warnB:' ⚠ ความดันด้าน B สูงกว่าค่าตั้งวาล์วระบาย (การขยายความดัน)',
+r:{pS:'ความดันระบบ G1',pA:'ความดัน A (G2)',pB:'ความดัน B (G3)',v:'ความเร็วลูกสูบ',F:'แรงกระบอกสูบ',x:'ตำแหน่งลูกสูบ',n:'รอบมอเตอร์',T:'แรงบิด',q:'อัตราการไหล'},
+s:{Q:'อัตราการไหลของปั๊ม Q',relief:'ค่าตั้งวาล์วระบายความดัน',load:'แรงโหลดต้าน F',thr:'ช่องเปิดวาล์วควบคุมการไหล',prv:'ค่าตั้งวาล์วลดความดัน',seq:'ค่าตั้งซีเควนซ์วาล์ว',tq:'แรงบิดโหลดมอเตอร์ T'},
+b:{act:'โยก P→A',rel:'ปล่อย A→T',ext:'ยื่นออก P→A',ret:'หดกลับ P→B',hold:'กลาง/หยุด',cw:'หมุนขวา P→A',ccw:'หมุนซ้าย P→B',stop:'หยุด'},
+vn:{v32:'วาล์วสั่งงาน: 3/2 ทาง แบบคันโยก',v42:'วาล์วสั่งงาน: 4/2 ทาง แบบคันโยก',v43:'วาล์วสั่งงาน: 4/3 ทาง ศูนย์ปิด แบบคันโยก'},
+cn:[['วาล์ว 3/2 + กระบอกสูบทางเดียว','โยกคันโยก น้ำมันไหล P→A ดันลูกสูบออก เมื่อปล่อย สปริงดันลูกสูบกลับ น้ำมันไหล A→T กลับถัง ความเร็วยื่นออก v = Q/A'],
+['วาล์ว 4/2 + กระบอกสูบสองทาง','ตำแหน่งปกติ P→B (หดกลับ) ตำแหน่งโยก P→A (ยื่นออก) สังเกตว่าหดกลับเร็วกว่ายื่นออก เพราะพื้นที่ด้านก้านสูบเล็กกว่า'],
+['วาล์ว 4/3 ศูนย์ปิด','ตำแหน่งกลางปิดทุกพอร์ต จึงหยุดกระบอกสูบกลางทางได้ ขณะหยุด น้ำมันจากปั๊มไหลผ่านวาล์วระบายความดัน และกลายเป็นความร้อน'],
+['ควบคุมความเร็ว Meter-in','วาล์วควบคุมการไหลทางเดียวติดที่สาย A (ขาเข้า) หรี่น้ำมันที่เข้ากระบอกสูบ น้ำมันส่วนเกินไหลผ่านวาล์วระบาย เหมาะกับโหลดที่ต้านการเคลื่อนที่'],
+['ควบคุมความเร็ว Meter-out','วาล์วควบคุมการไหลติดที่สาย B (ขาออก) หรี่น้ำมันขาออก ทำให้เกิดแรงดันย้อน ลูกสูบจึงเคลื่อนที่นิ่งและกันโหลดดึงได้ แต่ความดันด้าน B อาจสูงกว่าความดันระบบ'],
+['มอเตอร์ไฮดรอลิกกลับทิศทาง','วาล์ว 4/3 ทางสั่งมอเตอร์หมุนขวา / หยุด / หมุนซ้าย ความเร็วรอบ n = Q/Vg ส่วนความดันขึ้นกับแรงบิดโหลด p = 20πT/Vg'],
+['วาล์วลดความดันปรับค่าได้','วาล์วลดความดัน (ปกติเปิด) จำกัดความดันขาออกไม่ให้เกินค่าตั้ง ใช้กับงานจับยึดที่ต้องการแรงน้อยกว่าระบบหลัก ให้เทียบเกจ G2 กับ G1'],
+['ซีเควนซ์: กระบอกสูบ → มอเตอร์','ซีเควนซ์วาล์ว (ปกติปิด) ต่อแยกจากสาย A เมื่อกระบอกสูบยื่นสุด ความดันขึ้นถึงค่าตั้ง วาล์วจึงเปิดให้มอเตอร์หมุน เงื่อนไข: p_load < p_seq < p_relief']],
+st:{none:'กรุณาเลือกวงจรทดลองจากเมนูด้านขวา',off:'ปั๊มหยุดทำงาน – กดปุ่มเปิดปั๊ม หรือคลิกที่ชุดต้นกำลัง',ext:'กระบอกสูบกำลังยื่นออก (P→A)',extMI:'ยื่นออกแบบ Meter-in – จำกัดน้ำมันขาเข้า ส่วนเกินไหลผ่านวาล์วระบาย',extMO:'ยื่นออกแบบ Meter-out – เกิดแรงดันย้อนด้าน B (สายสีส้ม) ลูกสูบเคลื่อนที่นิ่ง',ret:'กระบอกสูบกำลังหดกลับ (P→B)',retSpr:'สปริงดันลูกสูบกลับ น้ำมันไหล A→T กลับถัง',endExt:'ยื่นสุดระยะ – ความดันขึ้นถึงค่าตั้งวาล์วระบาย',endRet:'หดสุดระยะ – น้ำมันจากปั๊มไหลผ่านวาล์วระบาย',hold:'ตำแหน่งกลาง (ศูนย์ปิด) – ล็อกกระบอกสูบ ปั๊มระบายผ่านวาล์วระบาย',stall:'แรงโหลดสูงเกินกว่าค่าตั้งความดัน – ลูกสูบไม่เคลื่อนที่',closed:'วาล์วควบคุมการไหลปิดสนิท – ลูกสูบไม่เคลื่อนที่',idle:'วาล์วอยู่ตำแหน่งปกติ (P ปิด) – น้ำมันจากปั๊มไหลผ่านวาล์วระบาย',motCW:'มอเตอร์หมุนตามเข็มนาฬิกา (P→A)',motCCW:'มอเตอร์หมุนทวนเข็มนาฬิกา (P→B)',motStop:'มอเตอร์หยุด – วาล์วอยู่ตำแหน่งกลาง',motStall:'แรงบิดโหลดสูงเกินไป – มอเตอร์หมุนไม่ได้',prvLim:'ความดันถูกจำกัดที่ค่าตั้งวาล์วลดความดัน – ไม่พอดันโหลด',clamp:'จับชิ้นงานด้วยความดันที่ลดแล้ว – เทียบเกจ G2 (A) กับ G1 (ระบบ)',seqCyl:'ขั้นที่ 1: กระบอกสูบยื่นออก – ซีเควนซ์วาล์วยังปิด มอเตอร์ยังไม่หมุน',seqMot:'ขั้นที่ 2: ความดันถึงค่าตั้ง – ซีเควนซ์วาล์วเปิด มอเตอร์หมุน',seqEarly:'ความดันโหลดถึงค่าตั้งก่อนยื่นสุด – มอเตอร์หมุนก่อนเวลา! ให้เพิ่มค่าตั้งซีเควนซ์',seqBlk:'ค่าตั้งซีเควนซ์ ≥ วาล์วระบาย – มอเตอร์จะไม่หมุน'}},
+en:{title:'3D Hydraulic Training Bench',sub:'Basic hydraulics trainer · ISO 1219 symbols · 8 circuits',sel:'Select circuit',ctl:'Controls',read:'Measured values',prob:'Worked example (numbers follow the sliders)',leg:'Hose colour legend',
+pOn:'● Pump RUNNING — click to stop',pOff:'○ Pump STOPPED — click to start',show:'Show solution',hide:'Hide solution',set:'Setting',open:'Opening',
+hint0:'👉 Select a circuit on the right (or press keys 1–8) to show the equipment · Left-drag = orbit · Wheel = zoom',
+hint:'Left-drag = orbit · Right-drag/Shift = pan · Wheel = zoom · Click a valve to shift it · Click the power unit = pump on/off · Keys 1–8, Space, P',
+noSel:'No circuit selected',noSelD:'Choose a circuit above. The panel then shows only the equipment used in that circuit.',selFirst:'Select a circuit first',wait:'— Waiting for a circuit —',
+views:['Front','Isometric','Power unit'],lg:['High pressure (supply)','Return to tank','Reduced / back-pressure','Unpressurised','White dots move in the direction of oil flow'],
+note:'Assumptions: double-acting cylinder Ø32/Ø20 mm (A1 = 8.04 cm², A2 = 4.90 cm²), single-acting cylinder Ø25 mm (4.91 cm²) with 150 N spring, stroke 200 mm, motor 8 cm³/rev, flow control fully open = 8 L/min, leakage and friction ignored · 1 bar = 10 N/cm² · piston motion shown 3× faster, motor rotation slower than real.',
+clickV:'Click to shift the valve',clickP:'Click to start/stop the pump',warnB:' ⚠ Pressure at B exceeds the relief setting (intensification)',
+r:{pS:'System pressure G1',pA:'Pressure A (G2)',pB:'Pressure B (G3)',v:'Piston speed',F:'Cylinder force',x:'Piston position',n:'Motor speed',T:'Torque',q:'Flow'},
+s:{Q:'Pump flow Q',relief:'Relief valve setting',load:'Load force F',thr:'Flow control opening',prv:'Reducing valve setting',seq:'Sequence valve setting',tq:'Motor load torque T'},
+b:{act:'Actuate P→A',rel:'Release A→T',ext:'Extend P→A',ret:'Retract P→B',hold:'Centre/hold',cw:'Clockwise P→A',ccw:'Counter-CW P→B',stop:'Stop'},
+vn:{v32:'Control valve: 3/2-way lever',v42:'Control valve: 4/2-way lever',v43:'Control valve: 4/3-way closed-centre lever'},
+cn:[['3/2 valve + single-acting cyl.','Actuated: oil flows P→A and extends the piston. Released: the spring returns it and oil flows A→T. Extension speed v = Q/A.'],
+['4/2 valve + double-acting cyl.','Rest position P→B (retract), actuated P→A (extend). Retraction is faster because the rod side has a smaller area.'],
+['4/3 closed-centre valve','The centre position blocks all ports, so the cylinder can stop mid-stroke. Meanwhile pump flow goes over the relief valve and becomes heat.'],
+['Meter-in speed control','A one-way flow control in line A (inlet) throttles the oil entering the cylinder; excess flow returns over the relief valve. Suits resistive loads.'],
+['Meter-out speed control','The flow control in line B (outlet) throttles the oil leaving the cylinder. Back-pressure gives smooth motion and holds pulling loads, but pressure at B can exceed system pressure.'],
+['Reversible hydraulic motor','A 4/3-way valve runs the motor clockwise / stop / counter-clockwise. Speed n = Q/Vg; pressure depends on load torque p = 20πT/Vg.'],
+['Adjustable pressure reducing','A normally-open reducing valve limits outlet pressure to its setting, e.g. for gentle clamping. Compare gauge G2 with G1.'],
+['Sequence: cylinder → motor','A normally-closed sequence valve is teed from line A. When the cylinder reaches its end, pressure rises to the setting, the valve opens and the motor runs. Condition: p_load < p_seq < p_relief.']],
+st:{none:'Please select a circuit from the menu on the right',off:'Pump is OFF – press the pump button or click the power unit',ext:'Cylinder extending (P→A)',extMI:'Extending (meter-in) – inlet flow limited, excess over the relief valve',extMO:'Extending (meter-out) – back-pressure at B (orange) keeps motion smooth',ret:'Cylinder retracting (P→B)',retSpr:'Spring returns the piston, oil flows A→T',endExt:'End of stroke – pressure rises to the relief setting',endRet:'Fully retracted – pump flow over the relief valve',hold:'Centre position (closed) – cylinder locked, pump over relief',stall:'Load too high for the pressure setting – no motion',closed:'Flow control fully closed – no motion',idle:'Valve at rest (P blocked) – pump flow over the relief valve',motCW:'Motor turning clockwise (P→A)',motCCW:'Motor turning counter-clockwise (P→B)',motStop:'Motor stopped – valve in centre',motStall:'Load torque too high – motor stalls',prvLim:'Pressure limited by the reducing valve – not enough to move the load',clamp:'Clamping at reduced pressure – compare G2 (A) with G1 (system)',seqCyl:'Step 1: cylinder extends – sequence valve still closed',seqMot:'Step 2: setting reached – sequence valve opens, motor runs',seqEarly:'Load pressure reached the setting early – motor starts too soon! Raise the setting',seqBlk:'Sequence setting ≥ relief – the motor will never start'}}};
+const T=k=>TX[S.lang][k];
+const TIPS={hpu:['ชุดต้นกำลัง: ถังน้ำมัน มอเตอร์ไฟฟ้า ปั๊มเฟือง วาล์วระบายความดัน','Power unit: tank, electric motor, gear pump, relief valve'],pm:['แท่งจ่ายน้ำมันแรงดัน (P)','Pressure distributor (P)'],tm:['แท่งรวมน้ำมันไหลกลับถัง (T)','Tank return distributor (T)'],
+g1:['เกจ G1: ความดันระบบ (ขาออกปั๊ม)','Gauge G1: system pressure'],g2:['เกจ G2: ความดันที่พอร์ต A ของอุปกรณ์ทำงาน','Gauge G2: pressure at actuator port A'],g3:['เกจ G3: ความดันที่พอร์ต B ของอุปกรณ์ทำงาน','Gauge G3: pressure at actuator port B'],
+v32:['วาล์ว 3/2 ทาง แบบคันโยก สปริงคืนตัว','3/2-way lever valve, spring return'],v42:['วาล์ว 4/2 ทาง แบบคันโยก','4/2-way lever valve'],v43:['วาล์ว 4/3 ทาง ศูนย์ปิด แบบคันโยก','4/3-way closed-centre lever valve'],
+fc:['วาล์วควบคุมการไหลทางเดียว: หรี่ 1→2 ไหลอิสระ 2→1','One-way flow control: throttles 1→2, free 2→1'],prv:['วาล์วลดความดันปรับค่าได้ (ปกติเปิด)','Adjustable pressure reducing valve (N.O.)'],seq:['ซีเควนซ์วาล์ว (ปกติปิด) เปิดเมื่อความดันถึงค่าตั้ง','Sequence valve (N.C.), opens at the set pressure'],
+sa:['กระบอกสูบทางเดียว สปริงดันกลับ Ø25 mm','Single-acting spring-return cylinder Ø25 mm'],da:['กระบอกสูบสองทาง Ø32/Ø20 mm (มองทะลุเห็นน้ำมัน)','Double-acting cylinder Ø32/Ø20 mm (see-through)'],mot:['มอเตอร์ไฮดรอลิกสองทิศทาง 8 cm³/rev','Bi-directional hydraulic motor 8 cm³/rev']};
+
+/* ===== CIRCUITS (use = อุปกรณ์ที่แสดงเฉพาะวงจรนี้) ===== */
+const DA=v=>[['pm.P1',v+'.P'],[v+'.A','da.A'],[v+'.B','da.B'],[v+'.T','tm.T1']],B43=[[1,'ext'],[0,'hold'],[-1,'ret']];
+const C=[
+{v:'v32',use:['v32','sa'],sl:['Q','relief','load'],btn:[[1,'act'],[0,'rel']],h:[['pm.P1','v32.P'],['v32.A','sa.A'],['v32.T','tm.T1']]},
+{v:'v42',use:['v42','da','g3'],sl:['Q','relief','load'],btn:[[1,'ext'],[0,'ret']],h:DA('v42')},
+{v:'v43',use:['v43','da','g3'],sl:['Q','relief','load'],btn:B43,h:DA('v43')},
+{v:'v43',use:['v43','fc','da','g3'],sl:['Q','relief','load','thr'],btn:B43,h:[['pm.P1','v43.P'],['v43.A','fc.1'],['fc.2','da.A'],['v43.B','da.B'],['v43.T','tm.T1']]},
+{v:'v43',use:['v43','fc','da','g3'],sl:['Q','relief','load','thr'],btn:B43,h:[['pm.P1','v43.P'],['v43.A','da.A'],['da.B','fc.1'],['fc.2','v43.B'],['v43.T','tm.T1']]},
+{v:'v43',use:['v43','mot','g3'],sl:['Q','relief','tq'],btn:[[1,'cw'],[0,'stop'],[-1,'ccw']],h:[['pm.P1','v43.P'],['v43.A','mot.A'],['v43.B','mot.B'],['v43.T','tm.T1']]},
+{v:'v43',use:['v43','prv','da','g3'],sl:['Q','relief','load','prv'],btn:B43,h:[['pm.P1','prv.1'],['prv.2','v43.P'],['v43.A','da.A'],['v43.B','da.B'],['v43.T','tm.T1']]},
+{v:'v43',use:['v43','seq','da','mot','g3'],sl:['Q','relief','load','seq','tq'],btn:B43,h:DA('v43').concat([['v43.A','seq.1'],['seq.2','mot.A'],['mot.B','tm.T2']])}];
+const ALWAYS=['hpu','pm','tm','g1','g2'];
+const curV=()=>S.c>=0?C[S.c].v:null;
+
+/* ===== SIMULATION ===== */
+const H=(t,d,q)=>[t,d||0,q||0];
+function da(dir,o){const rel=S.relief,F=S.load*1000,pL=F/(A1*10),pmax=Math.min(rel,o.lim||1e9);
+ const r={pS:rel,pA:0,pB:0,v:0,qa:0,qb:0,F:0,st:'hold',mv:0,lim:0};
+ if(dir===1){
+  if(S.xDA>=1){r.pA=pmax;r.F=pmax*A1*10;r.st=o.lim?'clamp':'endExt';return r}
+  if(pL>=pmax){r.pA=pmax;r.F=pmax*A1*10;r.st=(o.lim&&o.lim<rel)?'prvLim':'stall';return r}
+  let v=vmm(S.Q,A1);
+  if(o.mi!=null&&QFC*o.mi<S.Q){v=vmm(QFC*o.mi,A1);r.lim=1}
+  if(o.mo!=null){const vm=vmm(QFC*o.mo,A2);if(vm<v){v=vm;r.lim=1}}
+  r.F=F;
+  if(v<0.5){r.st='closed';r.pA=o.mo!=null?rel:pL;if(o.mo!=null)r.pB=(rel*A1*10-F)/(A2*10);return r}
+  r.v=v;r.mv=1;r.qa=qL(v,A1);r.qb=qL(v,A2);const mo=o.mo!=null&&r.lim;
+  r.pS=r.lim?rel:pL;r.pA=mo?rel:pL;r.pB=mo?(rel*A1*10-F)/(A2*10):0.5;
+  r.st=(o.mi!=null&&r.lim)?'extMI':mo?'extMO':'ext';return r}
+ if(dir===-1){if(S.xDA<=0){r.pB=pmax;r.st='endRet';return r}
+  r.v=-vmm(S.Q,A2);r.mv=1;r.qa=qL(r.v,A1);r.qb=qL(r.v,A2);r.pS=3;r.pA=0.5;r.pB=3;r.st='ret';return r}
+ return r}
+function hDA(r,dir){const m=r.mv,qin=dir===1?r.qa:r.qb,qout=dir===1?r.qb:r.qa;
+ const o={P:m?H('p',1,qin):H('p'),T:m?H('t',1,qout):H('i'),A:H('i'),B:H('i')};
+ if(dir===1){o.A=m?H('p',1,qin):H('p');o.B=m?H('t',-1,qout):H('i')}
+ if(dir===-1){o.A=m?H('t',-1,qout):H('i');o.B=m?H('p',1,qin):H('p')}
+ return o}
+function sim(){if(S.c<0)return{h:[],pS:0,pA:0,pB:0,v:0,n:0,F:0,T:0,st:'none'};
+ const c=C[S.c],o={h:c.h.map(()=>H('i')),pS:0,pA:0,pB:0,v:0,n:0,F:0,T:0,st:'off'};
+ if(!S.pump)return o;
+ const rel=S.relief,F=S.load*1000,Q=S.Q,pos=S.pos;
+ if(S.c===0){const pL=(F+FSPR)/(A_SA*10);
+  if(pos===1){if(S.xSA>=1||pL>=rel)Object.assign(o,{h:[H('p'),H('p'),H('i')],pS:rel,pA:rel,F:S.xSA>=1?rel*A_SA*10-FSPR:F,st:S.xSA>=1?'endExt':'stall'});
+   else{const v=vmm(Q,A_SA);Object.assign(o,{h:[H('p',1,Q),H('p',1,Q),H('i')],pS:pL,pA:pL,v:v,F:F,st:'ext'})}}
+  else if(S.xSA>0){const q=qL(VSPR,A_SA);Object.assign(o,{h:[H('p'),H('t',-1,q),H('t',1,q)],pS:rel,pA:1,v:-VSPR,st:'retSpr'})}
+  else Object.assign(o,{h:[H('p'),H('i'),H('i')],pS:rel,st:'idle'});
+  return o}
+ if([1,2,3,4,6].indexOf(S.c)>=0){const dir=S.c===1?(pos===1?1:-1):pos;
+  const opt=S.c===3?{mi:S.thr/100}:S.c===4?{mo:S.thr/100}:S.c===6?{lim:S.prv}:{};
+  const r=da(dir,opt),h=hDA(r,dir);let hs;
+  if(S.c===3)hs=[h.P,h.A,(dir===1&&r.lim)?H('r',h.A[1],h.A[2]):h.A,h.B,h.T];
+  else if(S.c===4){let b1,b2;
+   if(dir===1){b1=r.mv?H(r.lim?'r':'t',1,r.qb):H(r.st==='closed'?'r':'i');b2=r.mv?H('t',1,r.qb):H('i')}
+   else if(dir===-1){b1=b2=r.mv?H('p',-1,r.qb):H('p')}else b1=b2=H('i');
+   hs=[h.P,h.A,b1,b2,h.T]}
+  else if(S.c===6){const rd=x=>(x[0]==='p'&&S.prv<rel)?H('r',x[1],x[2]):x;hs=[h.P,rd(h.P),rd(h.A),rd(h.B),h.T]}
+  else hs=[h.P,h.A,h.B,h.T];
+  Object.assign(o,{h:hs,pS:r.pS,pA:r.pA,pB:r.pB,v:r.v,F:r.F,st:r.st});return o}
+ if(S.c===5){const pM=20*PI*S.tq/VG;
+  if(pos===0){Object.assign(o,{h:[H('p'),H('i'),H('i'),H('i')],pS:rel,st:'motStop'});return o}
+  if(pM>=rel){Object.assign(o,{h:[H('p'),pos>0?H('p'):H('i'),pos<0?H('p'):H('i'),H('i')],pS:rel,pA:pos>0?rel:0,pB:pos<0?rel:0,T:rel*VG/(20*PI),st:'motStall'});return o}
+  Object.assign(o,{h:[H('p',1,Q),pos>0?H('p',1,Q):H('t',-1,Q),pos>0?H('t',-1,Q):H('p',1,Q),H('t',1,Q)],pS:pM,pA:pos>0?pM:0.5,pB:pos<0?pM:0.5,n:Q*1000/VG*pos,T:S.tq,st:pos>0?'motCW':'motCCW'});return o}
+ const pL=F/(A1*10),pM=20*PI*S.tq/VG,ps=S.seq,blk=ps>=rel;
+ if(pos!==1){const r=da(pos,{}),h=hDA(r,pos);Object.assign(o,{h:[h.P,h.A,h.B,h.T,h.A[0]==='p'?H('p'):H('i'),H('i'),H('i')],pS:r.pS,pA:r.pA,pB:r.pB,v:r.v,F:r.F,st:r.st});return o}
+ if(S.xDA<1&&pL<rel){
+  if(!blk&&pL>=ps&&pM<rel){const q=Q/2,v=vmm(q,A1),qb=qL(v,A2),p=Math.max(pL,ps,pM);
+   Object.assign(o,{h:[H('p',1,Q),H('p',1,q),H('t',-1,qb),H('t',1,qb),H('p',1,q),H('r',1,q),H('t',1,q)],pS:p,pA:p,pB:0.5,v:v,n:q*1000/VG,F:F,T:S.tq,st:'seqEarly'})}
+  else{const v=vmm(Q,A1),qb=qL(v,A2);Object.assign(o,{h:[H('p',1,Q),H('p',1,Q),H('t',-1,qb),H('t',1,qb),H('p'),H('i'),H('i')],pS:pL,pA:pL,pB:0.5,v:v,F:F,st:blk?'seqBlk':'seqCyl'})}}
+ else if(S.xDA>=1&&!blk&&pM<rel){const p=Math.max(ps,pM);Object.assign(o,{h:[H('p',1,Q),H('p'),H('i'),H('i'),H('p',1,Q),H('r',1,Q),H('t',1,Q)],pS:p,pA:p,n:Q*1000/VG,F:p*A1*10,T:S.tq,st:'seqMot'})}
+ else Object.assign(o,{h:[H('p'),H('p'),H('i'),H('i'),H('p'),H('i'),H('i')],pS:rel,pA:rel,F:rel*A1*10,st:blk?'seqBlk':(S.xDA>=1?'motStall':'stall')});
+ return o}
+
+/* ===== WORKED EXAMPLES ===== */
+function prob(){if(S.c<0)return['',''];
+ const t=(a,b)=>S.lang==='th'?a:b,Q=S.Q,F=S.load*1000,rel=S.relief,ok=x=>x?'✔':'✘';
+ switch(S.c){
+ case 0:{const p=(F+FSPR)/(A_SA*10),v=vmm(Q,A_SA);return[
+  t(`กระบอกสูบทางเดียว Ø25 mm (A = 4.91 cm²) มีแรงสปริงต้าน 150 N ต้องดันโหลด F = ${f(F,0)} N ปั๊มจ่าย Q = ${f(Q)} L/min จงหา (1) ความดันที่ต้องใช้ (2) ความเร็วยื่นออก (3) เวลาเดินสุดระยะ 200 mm`,`A single-acting cylinder Ø25 mm (A = 4.91 cm²) with a 150 N spring pushes F = ${f(F,0)} N. Pump flow Q = ${f(Q)} L/min. Find (1) the pressure needed (2) the extension speed (3) the time for the 200 mm stroke.`),
+  `(1) p = (F + F<sub>s</sub>)/(10·A) = (${f(F,0)} + 150)/(10 × 4.91) = <b>${f(p)} bar</b><br>(2) v = Q/A = ${f(Q)} × 1000/(60 × 4.91) = <b>${f(v)} mm/s</b><br>(3) t = 200/v = <b>${f(200/v,2)} s</b><br>${ok(p<rel)} `+(p<rel?t(`p < ${rel} bar (ค่าตั้งวาล์วระบาย) จึงยื่นออกได้`,`p < ${rel} bar relief setting, so it extends`):t(`p ≥ ${rel} bar ยื่นไม่ออก ต้องเพิ่มค่าตั้งวาล์วระบาย`,`p ≥ ${rel} bar – it stalls; raise the relief setting`))]}
+ case 1:{const v1=vmm(Q,A1),v2=vmm(Q,A2);return[
+  t(`กระบอกสูบสองทาง Ø32/Ø20 mm ระยะชัก 200 mm ปั๊ม Q = ${f(Q)} L/min จงหาความเร็วยื่นออก ความเร็วหดกลับ และอธิบายว่าทำไมไม่เท่ากัน`,`Double-acting cylinder Ø32/Ø20 mm, stroke 200 mm, Q = ${f(Q)} L/min. Find the extension and retraction speeds and explain why they differ.`),
+  `A<sub>1</sub> = π × 3.2²/4 = 8.04 cm², A<sub>2</sub> = 8.04 − π × 2²/4 = 4.90 cm²<br>v<sub>ext</sub> = Q/A<sub>1</sub> = ${f(Q)} × 1000/(60 × 8.04) = <b>${f(v1)} mm/s</b><br>v<sub>ret</sub> = Q/A<sub>2</sub> = ${f(Q)} × 1000/(60 × 4.90) = <b>${f(v2)} mm/s</b><br>v<sub>ret</sub>/v<sub>ext</sub> = A<sub>1</sub>/A<sub>2</sub> = <b>1.64</b> → `+t('ด้านก้านสูบมีพื้นที่น้อยกว่า จึงหดกลับเร็วกว่า','the rod side has less area, so it retracts faster')]}
+ case 2:{const Fm=rel*A1*10,pL=F/(A1*10);return[
+  t(`วาล์วระบายตั้งไว้ ${rel} bar โหลด F = ${f(F,0)} N (1) แรงยื่นออกสูงสุดเท่าใด (2) ต้องใช้ความดันเท่าใดในการดันโหลด (3) ถ้าค้างวาล์วที่ตำแหน่งกลาง จะสูญเสียกำลังเป็นความร้อนเท่าใด`,`Relief = ${rel} bar, load F = ${f(F,0)} N. (1) Maximum extension force? (2) Pressure needed for the load? (3) Power wasted as heat while holding in the centre position?`),
+  `(1) F<sub>max</sub> = 10·p·A<sub>1</sub> = 10 × ${rel} × 8.04 = <b>${f(Fm,0)} N</b><br>(2) p = F/(10·A<sub>1</sub>) = ${f(F,0)}/80.4 = <b>${f(pL)} bar</b> ${ok(pL<rel)}<br>(3) P = p·Q/600 = ${rel} × ${f(Q)}/600 = <b>${f(rel*Q/600,2)} kW</b> `+t('(ศูนย์ปิด → น้ำมันจากปั๊มไหลผ่านวาล์วระบายทั้งหมด)','(closed centre → all pump flow goes over the relief valve)')]}
+ case 3:{const Qf=QFC*S.thr/100,Qc=Math.min(Q,Qf),v=vmm(Qc,A1),Qr=Q-Qc;return[
+  t(`วงจร Meter-in: ปั๊ม Q = ${f(Q)} L/min วาล์วควบคุมการไหลเปิด ${S.thr}% (ปล่อยได้ ${f(Qf,2)} L/min) วาล์วระบาย ${rel} bar จงหาความเร็วยื่นออก และกำลังที่สูญเสียที่วาล์วระบาย`,`Meter-in: Q = ${f(Q)} L/min, flow control open ${S.thr}% (passes ${f(Qf,2)} L/min), relief ${rel} bar. Find the extension speed and the power lost over the relief valve.`),
+  `Q<sub>cyl</sub> = min(Q, Q<sub>FC</sub>) = <b>${f(Qc,2)} L/min</b><br>v = Q<sub>cyl</sub>/A<sub>1</sub> = ${f(Qc,2)} × 1000/(60 × 8.04) = <b>${f(v)} mm/s</b><br>Q<sub>relief</sub> = ${f(Q)} − ${f(Qc,2)} = <b>${f(Qr,2)} L/min</b><br>P<sub>loss</sub> ≈ ${rel} × ${f(Qr,2)}/600 = <b>${f(rel*Qr/600,3)} kW</b> `+(Qr>0?t('→ กลายเป็นความร้อนในน้ำมัน','→ becomes heat in the oil'):t('(วาล์วยังไม่หรี่ ลองลดช่องเปิด)','(not throttling yet – reduce the opening)'))]}
+ case 4:{const Qf=QFC*S.thr/100,vm=vmm(Qf,A2),v0=vmm(Q,A1),v=Math.min(v0,vm),pB=(rel*A1*10-F)/(A2*10),lim=vm<v0;return[
+  t(`วงจร Meter-out: วาล์วระบาย ${rel} bar โหลดต้าน F = ${f(F,0)} N วาล์วควบคุมการไหลเปิด ${S.thr}% (${f(Qf,2)} L/min) ขณะที่วาล์วกำลังหรี่ จงหาความดันย้อนด้าน B และความเร็วยื่นออก`,`Meter-out: relief ${rel} bar, load F = ${f(F,0)} N, flow control open ${S.thr}% (${f(Qf,2)} L/min). While throttling, find the back-pressure at B and the extension speed.`),
+  t('สมดุลแรง','Force balance')+`: p<sub>A</sub>·A<sub>1</sub> = F/10 + p<sub>B</sub>·A<sub>2</sub><br>p<sub>B</sub> = (10 × ${rel} × 8.04 − ${f(F,0)})/(10 × 4.90) = <b>${f(pB)} bar</b><br>v = min(Q/A<sub>1</sub>, Q<sub>FC</sub>/A<sub>2</sub>) = min(${f(v0)}, ${f(vm)}) = <b>${f(v)} mm/s</b><br>`+
+  (!lim?t('(ตอนนี้วาล์วยังไม่หรี่ p<sub>B</sub> ≈ 0 ลองลดช่องเปิด)','(not throttling yet, p<sub>B</sub> ≈ 0 – reduce the opening)'):pB>rel?t('⚠ p<sub>B</sub> สูงกว่าค่าตั้งวาล์วระบาย (ขยายความดัน A<sub>1</sub>/A<sub>2</sub> = 1.64) อุปกรณ์ต้องทนความดันนี้ได้','⚠ p<sub>B</sub> exceeds the relief setting (intensification A<sub>1</sub>/A<sub>2</sub> = 1.64) – parts must be rated for it'):t('✔ แรงดันย้อนทำให้เคลื่อนที่นิ่ง และกันโหลดดึงได้','✔ back-pressure gives smooth motion and holds pulling loads'))]}
+ case 5:{const n=Q*1000/VG,p=20*PI*S.tq/VG;return[
+  t(`มอเตอร์ไฮดรอลิก V<sub>g</sub> = 8 cm³/rev ได้รับน้ำมัน Q = ${f(Q)} L/min ขับโหลดแรงบิด T = ${S.tq} N·m จงหา (1) ความเร็วรอบ (2) ความดันที่ต้องใช้ (3) กำลังไฮดรอลิก`,`A motor V<sub>g</sub> = 8 cm³/rev receives Q = ${f(Q)} L/min and drives a load torque T = ${S.tq} N·m. Find (1) the speed (2) the pressure (3) the hydraulic power.`),
+  `(1) n = Q × 1000/V<sub>g</sub> = ${f(Q)} × 1000/8 = <b>${f(n,0)} rpm</b><br>(2) p = 20π·T/V<sub>g</sub> = 20π × ${S.tq}/8 = <b>${f(p)} bar</b><br>(3) P = p·Q/600 = <b>${f(p*Q/600,3)} kW</b><br>${ok(p<rel)} `+(p<rel?t('ต่ำกว่าค่าตั้งวาล์วระบาย มอเตอร์หมุนได้','below the relief setting – the motor runs'):t('สูงกว่าค่าตั้งวาล์วระบาย มอเตอร์หยุด','above the relief setting – the motor stalls'))+' · '+t('กลับทิศโดยสลับ P→A / P→B','reverse by switching P→A / P→B')]}
+ case 6:{const pA=Math.min(S.prv,rel),Fc=pA*A1*10,Fs=rel*A1*10;return[
+  t(`วาล์วระบายตั้ง ${rel} bar วาล์วลดความดันตั้ง ${S.prv} bar ใช้กระบอกสูบ Ø32 mm จับชิ้นงาน จงหาแรงจับยึดเมื่อยื่นสุด และเปรียบเทียบกับกรณีไม่มีวาล์วลดความดัน`,`Relief ${rel} bar, reducing valve ${S.prv} bar, a Ø32 mm cylinder clamps a part. Find the clamping force at end of stroke and compare it with no reducing valve.`),
+  `p<sub>A</sub> = min(p<sub>PRV</sub>, p<sub>relief</sub>) = <b>${f(pA,0)} bar</b><br>F<sub>clamp</sub> = 10·p<sub>A</sub>·A<sub>1</sub> = ${f(pA,0)} × 80.4 = <b>${f(Fc,0)} N</b><br>`+t('ไม่มีวาล์วลดความดัน','Without the reducing valve')+`: ${rel} × 80.4 = ${f(Fs,0)} N → `+t('ลดลง','reduced by')+` <b>${f((1-Fc/Fs)*100,0)}%</b><br>`+(S.prv>=rel?t('⚠ ค่าตั้ง ≥ วาล์วระบาย วาล์วลดความดันจึงไม่มีผล','⚠ setting ≥ relief, so the reducing valve has no effect'):t('✔ G2 แสดงความดันที่ลดแล้ว ส่วน G1 ขึ้นถึงค่าวาล์วระบาย','✔ G2 shows the reduced pressure while G1 rises to the relief setting'))]}
+ default:{const pL=F/(A1*10),pM=20*PI*S.tq/VG,good=pL<S.seq&&S.seq<rel;return[
+  t(`โหลดกระบอกสูบ F = ${f(F,0)} N ซีเควนซ์วาล์วตั้ง ${S.seq} bar วาล์วระบาย ${rel} bar แรงบิดมอเตอร์ T = ${S.tq} N·m จงตรวจว่าวงจรทำงานตามลำดับ (กระบอกสูบ → มอเตอร์) หรือไม่ และหารอบมอเตอร์`,`Cylinder load F = ${f(F,0)} N, sequence valve ${S.seq} bar, relief ${rel} bar, motor torque T = ${S.tq} N·m. Check that the sequence (cylinder → motor) works and find the motor speed.`),
+  `p<sub>load</sub> = F/(10·A<sub>1</sub>) = <b>${f(pL)} bar</b> · p<sub>motor</sub> = 20π·T/V<sub>g</sub> = <b>${f(pM)} bar</b><br>`+t('เงื่อนไข','Condition')+`: p<sub>load</sub> < p<sub>seq</sub> < p<sub>relief</sub> → ${f(pL)} < ${S.seq} < ${rel} ${ok(good)}<br>`+t('ควรตั้ง p<sub>seq</sub> สูงกว่า p<sub>load</sub> อย่างน้อย 5–10 bar','Rule of thumb: set p<sub>seq</sub> 5–10 bar above p<sub>load</sub>')+`<br>n = Q × 1000/V<sub>g</sub> = <b>${f(Q*1000/VG,0)} rpm</b> `+(pM>=rel?t('(แต่ p<sub>motor</sub> ≥ วาล์วระบาย มอเตอร์จะหยุด)','(but p<sub>motor</sub> ≥ relief, so the motor stalls)'):'')]}
+ }}
+
+/* ===== 3D SCENE – แสงสว่าง ชัดเจน ===== */
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,300);
+scene.add(new THREE.HemisphereLight(0xffffff,0xe2e8f0,.6));
+const sun=new THREE.DirectionalLight(0xffffff,.6);sun.position.set(6,16,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;
+const sc=sun.shadow.camera;sc.left=-18;sc.right=18;sc.top=14;sc.bottom=-8;sc.updateProjectionMatrix();scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,.25);fill.position.set(-12,6,14);scene.add(fill);
+const front=new THREE.PointLight(0xffffff,.25,70);front.position.set(0,5,16);scene.add(front);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.2},o||{}));
+const CH=()=>M(0xe2e8f0,{metalness:.8,roughness:.25});
+const BX=(w,h,d)=>new THREE.BoxGeometry(w,h,d),CY=(r,h,s)=>new THREE.CylinderGeometry(r,r,h,s||24);
+function add(g,m,x,y,z,p){const k=new THREE.Mesh(g,m);k.position.set(x,y,z);k.castShadow=k.receiveShadow=true;(p||scene).add(k);return k}
+const FONT='"Leelawadee UI","Noto Sans Thai","Segoe UI",Tahoma,sans-serif';
+function tex(w,h,draw){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d'),t=new THREE.CanvasTexture(cv);t.anisotropy=4;
+ const o={t:t,redraw:function(){c.clearRect(0,0,w,h);c.save();draw(c,w,h);c.restore();t.needsUpdate=true}};o.redraw();return o}
+function plane(w,h,tx,x,y,z,p){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tx.t,transparent:true}));m.position.set(x,y,z);(p||scene).add(m);return m}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function label(en,th,col,w,h,x,y,z,p){return plane(w,h,tex(Math.round(w*150),Math.round(h*150),(c,W,Hh)=>{rr(c,3,3,W-6,Hh-6,14);c.fillStyle='rgba(15,23,42,.92)';c.fill();c.lineWidth=4;c.strokeStyle=col;c.stroke();
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff';c.font='bold '+Math.round(Hh*.32)+'px '+FONT;c.fillText(en,W/2,Hh*.36);c.fillStyle=col;c.font=Math.round(Hh*.28)+'px '+FONT;c.fillText(th,W/2,Hh*.72)}),x,y,z,p)}
+const COMP={},PORTS={};
+function comp(id,x,y){const g=new THREE.Group();g.position.set(x,y,0);g.userData.cid=id;g.visible=false;scene.add(g);COMP[id]={g:g};return g}
+function port(id,name,g,lx,ly,dir){add(CY(.09,.25,12),CH(),lx,ly+dir*.125,.45,g);add(CY(.13,.06,16),M(0x111827),lx,ly+dir*.03,.45,g);
+ const ty=g.position.y+ly+dir*.25;PORTS[id+'.'+name]={x:g.position.x+lx,y:ty,z:.45,gap:ty>3.8?1:2};
+ plane(.3,.22,tex(80,60,(c,W,Hh)=>{c.fillStyle='#0f172a';c.beginPath();c.arc(W/2,Hh/2,26,0,7);c.fill();c.fillStyle='#fde047';c.font='bold 34px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(name,W/2,Hh/2+1)}),lx+.24,ly+dir*.15,.47,g)}
+
+/* แผง โครง และโต๊ะ (แสดงตลอด) */
+add(BX(21,8.8,.3),M(0xcfd8e3,{metalness:.15,roughness:.55}),1,4.2,-.15);
+for(let y=.4;y<8.5;y+=.6)add(BX(21,.05,.05),M(0x94a3b8,{metalness:.3}),1,y,.01);
+[-9.65,11.65].forEach(x=>add(BX(.3,9.4,.5),M(0x64748b,{metalness:.7,roughness:.3}),x,4.3,-.1));
+add(BX(21.6,.6,.5),M(0x64748b,{metalness:.7,roughness:.3}),1,8.9,-.1);
+label('HYDRAULIC TRAINING PANEL','แผงฝึกไฮดรอลิกส์พื้นฐาน','#38bdf8',5.5,.55,1,8.9,.16);
+add(BX(27,.25,4.2),M(0xe2e8f0,{metalness:.2}),-1.5,-.525,.9);
+[-14.6,11.6].forEach(x=>[-1,2.8].forEach(z=>add(BX(.25,3.5,.25),M(0x64748b),x,-2.4,z)));
+const welcome=plane(10,2.3,tex(1300,300,(c,W,Hh)=>{rr(c,5,5,W-10,Hh-10,34);c.fillStyle='rgba(255,255,255,.92)';c.fill();c.lineWidth=7;c.strokeStyle='#0ea5e9';c.stroke();
+ c.textAlign='center';c.textBaseline='middle';c.fillStyle='#0f172a';c.font='bold 62px '+FONT;c.fillText('👉 เลือกวงจรทดลองจากเมนูด้านขวา',W/2,Hh*.36);
+ c.fillStyle='#0369a1';c.font='46px '+FONT;c.fillText('Select a circuit from the menu on the right',W/2,Hh*.7)}),1,4.3,.08);
+
+/* ชุดต้นกำลัง */
+const hpu=comp('hpu',-12.5,0);
+add(BX(3.6,1.6,2.4),M(0x2563eb),0,.4,.6,hpu);add(BX(3.7,.1,2.5),M(0xcbd5e1,{metalness:.7}),0,1.25,.6,hpu);
+add(CY(.5,1.5).rotateZ(PI/2),M(0x10b981),-.7,1.8,.6,hpu);add(BX(.7,.7,.7),M(0x94a3b8,{metalness:.6}),.45,1.75,.6,hpu);
+add(CY(.16,.8),M(0xdc2626),1.2,1.8,.6,hpu);add(CY(.22,.18),M(0xfacc15),1.2,2.25,.6,hpu);
+add(BX(.9,.4,.04),M(0xfde68a,{emissive:0x92400e,emissiveIntensity:.3}),-.9,.5,1.82,hpu);
+const lamp=add(new THREE.SphereGeometry(.14,16,12),M(0x22c55e,{emissive:0x22c55e}),1.3,.9,1.85,hpu);
+label('POWER UNIT','ชุดต้นกำลัง','#38bdf8',2.6,.6,0,2.9,.6,hpu);
+
+/* แท่งจ่าย/รวม และเกจ */
+const pm=comp('pm',-6.1,1);add(BX(5,.6,.7),M(0xdc2626,{metalness:.4}),0,0,.35,pm);port('pm','P1',pm,-1.2,.3,1);port('pm','P2',pm,1.2,.3,1);label('P  SUPPLY','จ่ายแรงดัน','#fca5a5',1.7,.45,0,0,.71,pm);
+const tm=comp('tm',-.3,1);add(BX(5,.6,.7),M(0x2563eb,{metalness:.4}),0,0,.35,tm);port('tm','T1',tm,-1.2,.3,1);port('tm','T2',tm,1.2,.3,1);label('T  RETURN','ไหลกลับถัง','#93c5fd',1.7,.45,0,0,.71,tm);
+const NEED=[],GV=[0,0,0],GN=[['SYSTEM','ความดันระบบ'],['PORT A','พอร์ต A'],['PORT B','พอร์ต B']];
+GN.forEach((n,i)=>{const g=comp('g'+(i+1),4.3+i*2.2,1.05);
+ add(CY(.62,.25,32).rotateX(PI/2),M(0xcbd5e1,{metalness:.8,roughness:.25}),0,0,.2,g);
+ plane(1.1,1.1,tex(256,256,(c,W,Hh)=>{const cx=W/2,cy=Hh/2;c.fillStyle='#ffffff';c.beginPath();c.arc(cx,cy,120,0,7);c.fill();c.strokeStyle=c.fillStyle='#0f172a';c.textAlign='center';c.textBaseline='middle';
+  for(let v=0;v<=GMAX;v+=10){const a=(-135+270*v/GMAX)*PI/180,big=v%40===0,r1=big?92:100;c.lineWidth=big?4:2;c.beginPath();c.moveTo(cx+r1*Math.sin(a),cy-r1*Math.cos(a));c.lineTo(cx+110*Math.sin(a),cy-110*Math.cos(a));c.stroke();if(big){c.font='bold 20px '+FONT;c.fillText(v,cx+74*Math.sin(a),cy-74*Math.cos(a))}}
+  c.font='bold 28px '+FONT;c.fillStyle='#0369a1';c.fillText('G'+(i+1),cx,cy+42);c.font='16px '+FONT;c.fillStyle='#475569';c.fillText('bar',cx,cy+68)}),0,0,.335,g);
+ const pv=new THREE.Group();pv.position.set(0,0,.35);g.add(pv);add(BX(.04,.45,.02).translate(0,.2,0),M(0xef4444),0,0,0,pv);add(CY(.05,.04).rotateX(PI/2),M(0x0f172a),0,0,.36,g);NEED.push(pv);
+ label(n[0],n[1],'#7dd3fc',1.3,.36,0,-.9,.3,g)});
+
+/* วาล์วพร้อมสัญลักษณ์ ISO */
+function arrow(c,x1,y1,x2,y2){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();const a=Math.atan2(y2-y1,x2-x1);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-12*Math.cos(a-.45),y2-12*Math.sin(a-.45));c.lineTo(x2-12*Math.cos(a+.45),y2-12*Math.sin(a+.45));c.closePath();c.fill()}
+function spring(c,x,y,len,amp){c.beginPath();c.moveTo(x,y);for(let i=1;i<=6;i++)c.lineTo(x+len*i/6,y+(i<6?(i%2?-amp:amp):0));c.stroke()}
+function vbox(c,x,y,w,h,lab,val){rr(c,x,y,w,h,10);c.fillStyle='#0f172a';c.fill();c.textAlign='center';c.textBaseline='middle';c.fillStyle='#cbd5e1';c.font='18px '+FONT;c.fillText(lab,x+w/2,y+26);c.fillStyle='#fde047';c.font='bold 28px '+FONT;c.fillText(val,x+w/2,y+h-38)}
+const PT={A:[.3,0],B:[.7,0],P:[.3,1],T:[.7,1]};
+function dirSym(boxes,act){return(c,x,y,w,h)=>{const n=boxes.length,bw=n===3?78:90,bh=76,x0=x+(w-n*bw)/2,y0=y+(h-bh)/2,ai=act();c.lineWidth=3;c.strokeStyle='#0f172a';
+ boxes.forEach((bx,i)=>{const X=x0+i*bw;c.fillStyle=i===ai?'#fde047':'#fff';c.fillRect(X,y0,bw,bh);c.strokeRect(X,y0,bw,bh);c.fillStyle='#0f172a';
+  bx.forEach(p=>{const a=PT[p[0]],X1=X+a[0]*bw,Y1=y0+a[1]*bh;
+   if(p[1]==='x'){const s=a[1]?-1:1,Y2=Y1+s*bh*.3;c.beginPath();c.moveTo(X1,Y1);c.lineTo(X1,Y2);c.moveTo(X1-9,Y2);c.lineTo(X1+9,Y2);c.stroke()}
+   else{const b=PT[p[1]],X2=X+b[0]*bw,Y2=y0+b[1]*bh,k=.1;arrow(c,X1+(X2-X1)*k,Y1+(Y2-Y1)*k,X2-(X2-X1)*k,Y2-(Y2-Y1)*k)}})});
+ c.beginPath();c.moveTo(x0,y0+bh/2);c.lineTo(x0-16,y0+bh/2);c.lineTo(x0-28,y0+bh/2-18);c.stroke();c.beginPath();c.arc(x0-30,y0+bh/2-21,5,0,7);c.fill();
+ spring(c,x0+n*bw,y0+bh/2,30,10)}}
+function pSym(open,key){return(c,x,y,w,h)=>{c.lineWidth=3;c.strokeStyle=c.fillStyle='#0f172a';const s=76,bx=x+60,by=y+(h-s)/2;c.strokeRect(bx,by,s,s);
+ const ax=bx+s*(open?.5:.65);arrow(c,ax,by+s-6,ax,by+8);
+ c.beginPath();c.moveTo(bx+s/2,by+s);c.lineTo(bx+s/2,by+s+10);c.moveTo(bx+s/2,by);c.lineTo(bx+s/2,by-10);c.stroke();
+ spring(c,bx+s,by+s/2,30,10);arrow(c,bx+s+2,by+s/2+18,bx+s+30,by+s/2-18);
+ c.setLineDash([6,5]);const py=open?by-5:by+s+5;c.beginPath();c.moveTo(bx+s/2,py);c.lineTo(bx-18,py);c.lineTo(bx-18,by+s/2);c.lineTo(bx,by+s/2);c.stroke();c.setLineDash([]);
+ c.font='bold 16px '+FONT;c.textAlign='left';c.textBaseline='middle';c.fillText(open?'N.O.':'N.C.',x+8,y+16);
+ vbox(c,x+w-112,y+10,102,h-20,T('set'),S[key]+' bar')}}
+const SYM={
+ v32:dirSym([[['P','A'],['T','x']],[['A','T'],['P','x']]],()=>(S.c===0&&S.pos===1)?0:1),
+ v42:dirSym([[['P','A'],['B','T']],[['P','B'],['A','T']]],()=>(S.c===1&&S.pos===1)?0:1),
+ v43:dirSym([[['P','A'],['B','T']],[['P','x'],['T','x'],['A','x'],['B','x']],[['P','B'],['A','T']]],()=>curV()==='v43'?1-S.pos:1),
+ fc:(c,x,y,w,h)=>{c.lineWidth=3;c.strokeStyle=c.fillStyle='#0f172a';const xa=x+30,xb=x+w-150,xm=(xa+xb)/2,ym=y+50,yb=y+115;
+  c.beginPath();c.moveTo(xa,ym);c.lineTo(xb,ym);c.stroke();
+  c.beginPath();c.arc(xm,ym-24,20,PI*.25,PI*.75);c.stroke();c.beginPath();c.arc(xm,ym+24,20,PI*1.25,PI*1.75);c.stroke();arrow(c,xm-26,ym+22,xm+26,ym-24);
+  c.beginPath();c.moveTo(xa,ym);c.lineTo(xa,yb);c.lineTo(xb,yb);c.lineTo(xb,ym);c.stroke();
+  c.fillStyle='#fff';c.beginPath();c.arc(xm-8,yb,10,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(xm+4,yb-13);c.lineTo(xm+15,yb);c.lineTo(xm+4,yb+13);c.stroke();
+  c.fillStyle='#0f172a';c.font='bold 20px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText('1',xa-14,ym-14);c.fillText('2',xb+14,ym-14);
+  vbox(c,x+w-112,y+10,102,h-20,T('open'),S.thr+'%')},
+ prv:pSym(true,'prv'),seq:pSym(false,'seq')};
+const VD={v32:['3/2-WAY VALVE','วาล์ว 3/2 ทาง',0x0ea5e9,-7],v42:['4/2-WAY VALVE','วาล์ว 4/2 ทาง',0x8b5cf6,-4],v43:['4/3-WAY VALVE','วาล์ว 4/3 ทาง ศูนย์ปิด',0xec4899,-1],fc:['FLOW CONTROL','วาล์วควบคุมการไหล',0x10b981,2],prv:['PRESSURE REDUCING','วาล์วลดความดัน',0xf59e0b,5],seq:['SEQUENCE VALVE','ซีเควนซ์วาล์ว',0x6366f1,8]};
+const FACES={},LEV={};
+Object.keys(VD).forEach(id=>{const d=VD[id],g=comp(id,d[3],3.8);
+ add(BX(2.2,1.4,.9),M(d[2],{metalness:.3,roughness:.4}),0,0,.45,g);
+ FACES[id]=tex(440,270,(c,W,Hh)=>{const col=new THREE.Color(d[2]),gr=c.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,col.clone().lerp(new THREE.Color(1,1,1),.35).getStyle());gr.addColorStop(1,col.clone().multiplyScalar(.55).getStyle());
+  rr(c,0,0,W,Hh,18);c.fillStyle=gr;c.fill();c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='bold 30px '+FONT;c.fillText(d[0],W/2,32);c.font='24px '+FONT;c.fillText(d[1],W/2,66);
+  rr(c,16,90,W-32,Hh-104,12);c.fillStyle='rgba(255,255,255,.95)';c.fill();SYM[id](c,16,90,W-32,Hh-104)});
+ plane(2.1,1.29,FACES[id],0,0,.905,g);
+ if(id==='prv'){port(id,'1',g,-.45,-.7,-1);port(id,'2',g,.45,-.7,-1)}
+ else if(id==='fc'||id==='seq'){port(id,'1',g,-.45,.7,1);port(id,'2',g,.45,.7,1)}
+ else{port(id,'A',g,-.45,.7,1);if(id!=='v32')port(id,'B',g,.45,.7,1);port(id,'P',g,-.45,-.7,-1);port(id,'T',g,.45,-.7,-1);
+  add(BX(.2,.35,.35),M(0x334155),-1.2,.1,.45,g);const lv=new THREE.Group();lv.position.set(-1.25,.15,.45);g.add(lv);
+  add(CY(.05,.6).translate(0,.3,0),CH(),0,0,0,lv);add(new THREE.SphereGeometry(.13,16,12),M(0xef4444),0,.62,0,lv);LEV[id]=lv}});
+
+/* อุปกรณ์ทำงาน */
+const sa=comp('sa',-6,7.1);
+add(CY(.42,3,32).rotateZ(PI/2),M(0x14b8a6,{metalness:.4,roughness:.3}),0,0,.6,sa);
+[-1.55,1.55].forEach(x=>add(BX(.3,1,1),M(0x64748b,{metalness:.6}),x,0,.6,sa));
+add(BX(.4,.25,.45),M(0x64748b),-1.1,-.5,.45,sa);port('sa','A',sa,-1.1,-.62,-1);
+const saRod=add(CY(.14,2.2,16).rotateZ(PI/2),CH(),1,0,.6,sa),saLd=add(BX(.5,.8,.8),M(0xf97316),2.35,0,.6,sa);
+label('SINGLE-ACTING CYL.','กระบอกสูบทางเดียว','#2dd4bf',2.8,.55,0,.95,.6,sa);
+const dc=comp('da',1.5,7.1);
+add(CY(.55,4,32).rotateZ(PI/2),M(0xa5f3fc,{transparent:true,opacity:.3,depthWrite:false,metalness:.1,roughness:.1}),0,0,.6,dc);
+[-2.15,2.15].forEach(x=>add(BX(.3,1.25,1.25),M(0x7c3aed,{metalness:.5}),x,0,.6,dc));
+const chA=add(CY(.48,1,24).rotateZ(PI/2),M(0x3b82f6,{transparent:true,opacity:.85}),0,0,.6,dc),chB=add(CY(.48,1,24).rotateZ(PI/2),M(0x3b82f6,{transparent:true,opacity:.85}),0,0,.6,dc);
+const pis=add(CY(.52,.3,24).rotateZ(PI/2),M(0xfacc15,{metalness:.5}),0,0,.6,dc),daRod=add(CY(.2,4.2,16).rotateZ(PI/2),CH(),0,0,.6,dc),daLd=add(BX(.5,1,1),M(0xf97316),0,0,.6,dc);
+[-1.75,1.75].forEach(x=>add(BX(.4,.25,.45),M(0x64748b),x,-.6,.45,dc));port('da','A',dc,-1.75,-.72,-1);port('da','B',dc,1.75,-.72,-1);
+label('DOUBLE-ACTING CYL.','กระบอกสูบสองทาง','#c4b5fd',3.2,.55,0,1.05,.6,dc);
+const mo=comp('mot',8.8,7.1);
+add(BX(1.8,1.8,.12),M(0x64748b,{metalness:.6}),0,0,.06,mo);add(CY(.75,1,32).rotateX(PI/2),M(0x0ea5e9,{metalness:.4}),0,0,.6,mo);add(CY(.12,.4).rotateX(PI/2),CH(),0,0,1.2,mo);
+const rotor=new THREE.Group();rotor.position.set(0,0,1.4);mo.add(rotor);add(CY(.62,.12,32).rotateX(PI/2),M(0xfde047),0,0,0,rotor);
+add(BX(1.1,.14,.14),M(0x1e293b),0,0,.08,rotor);add(BX(.14,1.1,.14),M(0x1e293b),0,0,.08,rotor);add(new THREE.SphereGeometry(.09,12,8),M(0xef4444),.45,0,.12,rotor);
+add(BX(1.2,.25,.5),M(0x64748b),0,-.68,.45,mo);port('mot','A',mo,-.4,-.8,-1);port('mot','B',mo,.4,-.8,-1);
+label('HYDRAULIC MOTOR','มอเตอร์ไฮดรอลิก','#7dd3fc',2.6,.55,0,1.15,.6,mo);
+
+/* ===== สายท่อ ===== */
+const DOTG=new THREE.SphereGeometry(.085,8,6),DOTM=new THREE.MeshBasicMaterial({color:0xffffff});
+function pathOf(raw,rad){const pts=[];raw.forEach(p=>{if(!pts.length||pts[pts.length-1].distanceTo(p)>1e-3)pts.push(p)});
+ const cp=new THREE.CurvePath();let cur=pts[0].clone();
+ for(let i=1;i<pts.length-1;i++){const a=pts[i-1],b=pts[i],c=pts[i+1],r1=Math.min(rad,a.distanceTo(b)/2,b.distanceTo(c)/2);
+  const p1=b.clone().add(a.clone().sub(b).setLength(r1)),p2=b.clone().add(c.clone().sub(b).setLength(r1));
+  if(cur.distanceTo(p1)>1e-3)cp.add(new THREE.LineCurve3(cur,p1));if(r1>1e-3)cp.add(new THREE.QuadraticBezierCurve3(p1,b.clone(),p2));cur=p2}
+ cp.add(new THREE.LineCurve3(cur,pts[pts.length-1].clone()));return cp}
+function makeTube(pts,r){const path=pathOf(pts,.3),len=path.getLength(),mesh=new THREE.Mesh(new THREE.TubeGeometry(path,Math.max(40,Math.round(len*12)),r,10,false),M(COL.i,{roughness:.5,metalness:.1}));
+ mesh.castShadow=true;scene.add(mesh);const dots=[];for(let i=0;i<Math.max(3,Math.round(len/1.2));i++){const d=new THREE.Mesh(DOTG,DOTM);d.visible=false;scene.add(d);dots.push(d)}
+ return{mesh:mesh,path:path,dots:dots,ph:Math.random(),len:len}}
+let HOSES=[];
+const FIX=[makeTube([V(-11.85,2.1,.6),V(-11.85,2.6,.6),V(-9.3,2.6,.6),V(-9.3,1,.45),V(-8.6,1,.45)],.09),makeTube([V(-2.4,.7,.35),V(-2.4,.25,.35),V(-10.4,.25,.35),V(-10.7,.25,.6)],.09)];
+function showFix(on){FIX.forEach(h=>{h.mesh.visible=on;if(!on)h.dots.forEach(d=>d.visible=false)})}
+function buildHoses(){HOSES.forEach(h=>{scene.remove(h.mesh);h.mesh.geometry.dispose();h.mesh.material.dispose();h.dots.forEach(d=>scene.remove(d))});HOSES=[];
+ if(S.c<0)return;
+ const cnt={1:0,2:0},gy=(g,k)=>g===1?4.97+k*.24:1.82+k*.24,zz=k=>.45+((k%3)-1)*.13;let side=0;
+ HOSES=C[S.c].h.map(pr=>{const a=PORTS[pr[0]],b=PORTS[pr[1]],A=V(a.x,a.y,a.z),B=V(b.x,b.y,b.z);let pts;
+  if(a.gap===b.gap){const k=cnt[a.gap]++,y=gy(a.gap,k),z=zz(k);pts=[A,V(a.x,y,z),V(b.x,y,z),B]}
+  else{const ka=cnt[a.gap]++,kb=cnt[b.gap]++,ya=gy(a.gap,ka),yb=gy(b.gap,kb),x=10.7+(side++)*.2,z=zz(ka);pts=[A,V(a.x,ya,z),V(x,ya,z),V(x,yb,z),V(b.x,yb,z),B]}
+  return makeTube(pts,.07)})}
+function paint(h,s,dt){const t=s[0],m=h.mesh.material;m.color.setHex(COL[t]);m.emissive.setHex(t==='i'?0:COL[t]);m.emissiveIntensity=.2;
+ const fl=s[1]!==0;if(fl)h.ph=((h.ph+s[1]*dt*(0.8+.35*s[2])/h.len)%1+1)%1;
+ h.dots.forEach((d,i)=>{d.visible=fl;if(fl)d.position.copy(h.path.getPointAt((h.ph+i/h.dots.length)%1))})}
+
+/* ===== กล้องและการควบคุม ===== */
+const ctl={t:V(-1.5,3.8,0),th:0,ph:1.45,r:28},el=R.domElement,tip=$('tip');let drag=null;
+function camUpd(){const s=Math.sin(ctl.ph);cam.position.set(ctl.t.x+ctl.r*s*Math.sin(ctl.th),ctl.t.y+ctl.r*Math.cos(ctl.ph),ctl.t.z+ctl.r*s*Math.cos(ctl.th));cam.lookAt(ctl.t)}
+const VIEWS=[[-1.5,3.8,0,0,1.45,28],[-1,3.5,0,.6,1.1,27],[-11,1,.6,-.5,1.15,10]];
+function setView(i){const v=VIEWS[i];ctl.t.set(v[0],v[1],v[2]);ctl.th=v[3];ctl.ph=v[4];ctl.r=v[5]*Math.max(1,1.3/cam.aspect);camUpd()}
+function resize(){const v=$('view'),w=v.clientWidth||1,h=v.clientHeight||1;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
+function pick(e){const r=el.getBoundingClientRect();mv.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mv,cam);
+ const hits=ray.intersectObjects(scene.children,true);for(const h of hits){let o=h.object;while(o&&!o.userData.cid)o=o.parent;if(o&&o.visible)return o.userData.cid}return null}
+function cycle(){if(S.c<0)return;const l=C[S.c].btn.map(b=>b[0]);setPos(l[(l.indexOf(S.pos)+1)%l.length])}
+function togglePump(){S.pump=!S.pump;live()}
+el.addEventListener('contextmenu',e=>e.preventDefault());
+el.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,b:(e.button===2||e.shiftKey)?1:0,m:0};el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);
+  if(drag.b){const k=ctl.r*.0016;ctl.t.x-=Math.cos(ctl.th)*dx*k;ctl.t.z+=Math.sin(ctl.th)*dx*k;ctl.t.y+=dy*k}else{ctl.th=clamp(ctl.th-dx*.005,-1.3,1.3);ctl.ph=clamp(ctl.ph-dy*.005,.35,1.62)}
+  camUpd();tip.style.display='none';return}
+ const id=pick(e);if(!id||!TIPS[id]){tip.style.display='none';el.style.cursor='grab';return}
+ const L=TX[S.lang],cv=curV();
+ tip.innerHTML='<b>'+TIPS[id][S.lang==='th'?0:1]+'</b>'+(id===cv?'<br>👆 '+L.clickV:'')+(id==='hpu'?'<br>👆 '+L.clickP:'');
+ tip.style.display='block';tip.style.left=(e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';el.style.cursor=(id===cv||id==='hpu')?'pointer':'grab'});
+el.addEventListener('pointerup',e=>{if(drag&&drag.m<6){const id=pick(e);if(id&&id===curV())cycle();else if(id==='hpu')togglePump()}drag=null});
+el.addEventListener('wheel',e=>{e.preventDefault();ctl.r=clamp(ctl.r*(1+Math.sign(e.deltaY)*.08),6,50);camUpd()},{passive:false});
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=e.key;if(k>='1'&&k<='8')setC(+k-1);else if(k==='p'||k==='P')togglePump();else if(k===' '){e.preventDefault();cycle()}});
+addEventListener('resize',()=>{resize();camUpd()});
+
+/* ===== UI ===== */
+const fmtS=k=>Number(S[k]).toFixed(SL[k][2]<1?1:0)+' '+SL[k][3];
+function redrawFaces(){for(const id in FACES)FACES[id].redraw()}
+function setC(i){S.c=i;S.pos=0;S.xSA=S.xDA=0;S.ang=0;
+ const active=i>=0?ALWAYS.concat(C[i].use):[];
+ for(const id in COMP)COMP[id].g.visible=active.indexOf(id)>=0;
+ welcome.visible=i<0;showFix(i>=0);
+ buildHoses();redrawFaces();ui()}
+function setPos(p){S.pos=p;redrawFaces();ui()}
+function probUI(){const p=prob();$('q').innerHTML=p[0];$('ans').innerHTML=p[1]}
+function ui(){const L=TX[S.lang],c=S.c>=0?C[S.c]:null;document.documentElement.lang=S.lang;
+ $('title').textContent=L.title;$('subt').textContent=L.sub;$('hint').textContent=c?L.hint:L.hint0;
+ $('bTH').className=S.lang==='th'?'on':'';$('bEN').className=S.lang==='en'?'on':'';
+ $('sSel').textContent=L.sel;$('sCtl').textContent=L.ctl;$('sRead').textContent=L.read;$('sProb').textContent=L.prob;$('sLeg').textContent=L.leg;
+ $('cBtns').innerHTML=L.cn.map((x,i)=>'<button class="'+(i===S.c?'on':'')+'" data-c="'+i+'">'+(i+1)+'. '+x[0]+'</button>').join('');
+ $('cName').textContent=c?(S.c+1)+'. '+L.cn[S.c][0]:L.noSel;
+ $('cDesc').textContent=c?L.cn[S.c][1]:L.noSelD;
+ $('vName').textContent=c?L.vn[c.v]:L.selFirst;
+ $('vBtns').innerHTML=c?c.btn.map(b=>'<button class="'+(b[0]===S.pos?'on':'')+'" data-p="'+b[0]+'">'+L.b[b[1]]+'</button>').join(''):'';
+ $('pump').style.display=c?'':'none';
+ $('views').innerHTML=L.views.map((v,i)=>'<button data-v="'+i+'">'+v+'</button>').join('');
+ $('sliders').innerHTML=c?c.sl.map(k=>{const s=SL[k];return '<label>'+L.s[k]+' <b id="v_'+k+'">'+fmtS(k)+'</b><input type="range" min="'+s[0]+'" max="'+s[1]+'" step="'+s[2]+'" value="'+S[k]+'" data-k="'+k+'"></label>'}).join(''):'<div class="wait">'+L.wait+'</div>';
+ $('leg').innerHTML=['p','t','r','i'].map((k,i)=>'<div><i style="background:#'+COL[k].toString(16).padStart(6,'0')+'"></i>'+L.lg[i]+'</div>').join('')+'<div style="grid-column:1/3;color:#94a3b8">'+L.lg[4]+'</div>';
+ $('note').textContent=L.note;$('ansB').style.display=c?'':'none';$('ansB').textContent=S.ans?L.hide:L.show;$('ans').hidden=!(S.ans&&c);probUI();live()}
+let O=null;
+function live(){const o=O||sim(),L=TX[S.lang],c=S.c,x=(c===0?S.xSA:S.xDA)*STROKE;
+ $('pump').textContent=S.pump?L.pOn:L.pOff;$('pump').className=S.pump?'on':'';
+ let r;
+ if(c<0)r=[[L.r.pS,'–','bar'],[L.r.pA,'–','bar'],[L.r.pB,'–','bar']];
+ else{r=[[L.r.pS,f(o.pS),'bar'],[L.r.pA,f(o.pA),'bar'],[L.r.pB,c===0?'–':f(o.pB),'bar']];
+  if(c===5)r.push([L.r.n,f(o.n,0),'rpm'],[L.r.T,f(o.T,2),'N·m'],[L.r.q,f(S.pump&&S.pos?S.Q:0),'L/min']);
+  else if(c===7)r.push([L.r.v,f(o.v),'mm/s'],[L.r.n,f(o.n,0),'rpm'],[L.r.x,f(x,0),'mm']);
+  else r.push([L.r.v,f(o.v),'mm/s'],[L.r.F,f(o.F,0),'N'],[L.r.x,f(x,0),'mm']);}
+ $('reads').innerHTML=r.map(a=>'<div class="rd"><span>'+a[0]+'</span><b>'+a[1]+'</b> <small>'+a[2]+'</small></div>').join('');
+ let st=L.st[o.st]||'';if(c>=0&&o.pB>S.relief+.5)st+=L.warnB;$('status').textContent=st;
+ $('status').style.borderLeftColor=c<0?'#38bdf8':(o.st==='off'?'#ef4444':['stall','motStall','seqEarly','seqBlk','prvLim','closed'].indexOf(o.st)>=0||o.pB>S.relief+.5?'#f59e0b':'#22c55e')}
+$('cBtns').onclick=e=>{const b=e.target.closest('button');if(b)setC(+b.dataset.c)};
+$('vBtns').onclick=e=>{const b=e.target.closest('button');if(b)setPos(+b.dataset.p)};
+$('views').onclick=e=>{const b=e.target.closest('button');if(b)setView(+b.dataset.v)};
+$('sliders').oninput=e=>{const k=e.target.dataset.k;if(!k)return;S[k]=+e.target.value;$('v_'+k).textContent=fmtS(k);redrawFaces();probUI()};
+$('pump').onclick=togglePump;
+$('ansB').onclick=()=>{if(S.c<0)return;S.ans=!S.ans;$('ans').hidden=!S.ans;$('ansB').textContent=S.ans?T('hide'):T('show')};
+$('bTH').onclick=()=>{S.lang='th';redrawFaces();ui()};$('bEN').onclick=()=>{S.lang='en';redrawFaces();ui()};
+
+/* ===== LOOP ===== */
+let last=performance.now(),acc=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+ O=sim();
+ if(S.c>=0){
+  if(S.c===0)S.xSA=clamp(S.xSA+O.v*dt*TS/STROKE,0,1);else if(S.c!==5)S.xDA=clamp(S.xDA+O.v*dt*TS/STROKE,0,1);
+  S.ang+=O.n/60*2*PI*dt*.12;
+  saRod.position.x=1+S.xSA*1.4;saLd.position.x=saRod.position.x+1.35;
+  const px=-1.6+S.xDA*2.2;pis.position.x=px;daRod.position.x=px+2.1;daLd.position.x=px+4.45;
+  chA.scale.x=Math.max(.01,px+1.7);chA.position.x=(-1.85+px-.15)/2;chB.scale.x=Math.max(.01,1.7-px);chB.position.x=(px+.15+1.85)/2;
+  chA.material.color.setHex(O.pA>=2?COL.p:COL.t);chB.material.color.setHex(O.pB>=2?(S.c===4&&S.pos===1?COL.r:COL.p):COL.t);
+  rotor.rotation.z=-S.ang;
+  HOSES.forEach((h,i)=>paint(h,O.h[i]||H('i'),dt));
+  paint(FIX[0],S.pump?H('p',1,S.Q):H('i'),dt);paint(FIX[1],O.h.some(s=>s[0]==='t'&&s[1])?H('t',1,1):H('i'),dt);
+  const cv=curV();for(const id in LEV){const tg=id===cv?-S.pos*.45:0;LEV[id].rotation.z+=(tg-LEV[id].rotation.z)*Math.min(1,dt*10)}
+ }
+ [O.pS,O.pA,O.pB].forEach((p,i)=>{GV[i]+=(p-GV[i])*Math.min(1,dt*6);NEED[i].rotation.z=.75*PI-1.5*PI*clamp(GV[i]/GMAX,0,1)});
+ lamp.material.color.setHex(S.pump?0x22c55e:0x7f1d1d);lamp.material.emissive.setHex(S.pump?0x22c55e:0x000000);
+ acc+=dt;if(acc>.15){acc=0;live()}
+ R.render(scene,cam)}
+resize();setView(0);setC(-1);requestAnimationFrame(loop);
+}
+})();
+</script>
+</body>
+</html>
